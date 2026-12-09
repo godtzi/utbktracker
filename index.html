@@ -66,7 +66,7 @@ svg text{fill:var(--mu);font-size:10px}
 <body>
 <div class="w">
 <header>
-  <h1>Tracker UTBK</h1>
+  <h1>Godtzi-Tracker UTBK</h1>
   <div class="row">
     <div class="pomo"><button class="m" id="pm"></button><span class="t" id="pt"></span><button class="ib" id="pp">▶</button><button class="ib" id="pr">↺</button></div>
     <button class="sync" id="sy"><i class="dot" id="sd"></i><span id="st">Belum tersinkron</span></button>
@@ -82,7 +82,7 @@ svg text{fill:var(--mu);font-size:10px}
 <div id="md"><div class="card">
   <h2>Kode sinkron</h2>
   <p class="mu" style="margin-bottom:12px">Masukkan kode yang sama di setiap perangkat agar datanya sama. Gunakan kode yang sulit ditebak (min. 6 karakter).</p>
-  <div class="row"><input id="ci" placeholder="contoh: belajar-gz-2027" style="flex:1"><button class="btn" id="cg">Masuk</button></div>
+  <div class="row"><input id="ci" placeholder=" " style="flex:1"><button class="btn" id="cg">Masuk</button></div>
   <p class="mu" id="ce" style="margin-top:8px;color:var(--rd)"></p>
 </div></div>
 
@@ -211,7 +211,7 @@ function vToday(){
   ${TASKS.map((x,i)=>`<div class="chk ${d.t[i]?"d":""}" data-ck="${i}"><div class="cb">✓</div><span>${x}</span></div>`+(i==1?`<div class="row" style="padding:0 0 12px 36px"><input type="number" id="qn" min="0" step="1" value="${d.q||""}" placeholder="Jumlah soal" style="width:130px"><span class="mu">soal berhasil dikerjakan hari ini</span></div>`:"")).join("")}
   <div class="week">${wk}</div></div>
   ${vQlog()}
-  <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu">Subtes berganti otomatis tiap hari, 7 subtes dalam seminggu.</span></div></div>`;
+  <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu"> - </span></div></div>`;
 }
 
 function vQlog(){
