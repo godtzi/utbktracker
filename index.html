@@ -55,6 +55,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--bl)}
 .x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:18px}
 .sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:10px 0}
 .mu{color:var(--mu);font-size:13px}
+#am{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:10;background:var(--or);color:#000;border-radius:16px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;gap:12px;font-weight:600;max-width:600px;margin:0 auto;cursor:pointer}
+#am.on{display:flex}#am .btn{background:#000;color:#fff}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(20px);display:none;place-items:center;padding:20px;z-index:9}
 #md.on{display:grid}#md .card{max-width:380px;width:100%}
 svg text{fill:var(--mu);font-size:10px}
@@ -76,6 +78,7 @@ svg text{fill:var(--mu);font-size:10px}
 <div id="pane"></div>
 </div>
 
+<div id="am"><span id="amt"></span><button class="btn">Matikan alarm</button></div>
 <div id="md"><div class="card">
   <h2>Kode sinkron</h2>
   <p class="mu" style="margin-bottom:12px">Masukkan kode yang sama di setiap perangkat agar datanya sama. Gunakan kode yang sulit ditebak (min. 6 karakter).</p>
@@ -126,17 +129,48 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 setInterval(()=>{if(!document.hidden)pull()},30000);
 
 /* ---------- Pomodoro ---------- */
+let ALM=null,AC=null,SW=null,NOW=null;
 const P={mode:"f",left:1500,end:0,run:false};
 const PL={f:["Fokus",1500],b:["Istirahat",300]};
 function pDraw(){const s=Math.max(0,P.run?Math.ceil((P.end-Date.now())/1000):P.left);
   const t=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("#pt").textContent=t;$("#pm").textContent=PL[P.mode][0];$("#pp").textContent=P.run?"❚❚":"▶";$("#pp").className="ib"+(P.run?" on":"");
-  document.title=P.run?t+" · Tracker UTBK":"Tracker UTBK";return s}
-function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.4)}catch(e){}}
-$("#pp").onclick=()=>{if(P.run){P.left=Math.ceil((P.end-Date.now())/1000);P.run=false}else{P.end=Date.now()+P.left*1000;P.run=true}pDraw()};
-$("#pr").onclick=()=>{P.run=false;P.left=PL[P.mode][1];pDraw()};
-$("#pm").onclick=()=>{P.mode=P.mode=="f"?"b":"f";P.run=false;P.left=PL[P.mode][1];pDraw()};
-setInterval(()=>{if(P.run&&pDraw()<=0){P.run=false;beep();if(P.mode=="f"){day(today()).m+=25;save()}P.mode=P.mode=="f"?"b":"f";P.left=PL[P.mode][1];pDraw()}else if(P.run)pDraw()},500);
+  document.title=ALM?"⏰ Waktu habis!":P.run?t+" · Tracker UTBK":"Tracker UTBK";return s}
+function ctx(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume();return AC}
+function beep(){try{const a=ctx(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.4)}catch(e){}}
+async function notify(t,b){try{if(!("Notification" in window)||Notification.permission!="granted")return;
+  const o={body:b,tag:"pomo",renotify:true,requireInteraction:true,vibrate:[300,150,300]};
+  if(SW&&SW.showNotification)await SW.showNotification(t,o);else{NOW=new Notification(t,o);NOW.onclick=()=>{window.focus();alarmStop()}}}catch(e){}}
+function alarmStart(t,b){
+  alarmStop();$("#amt").textContent=t+" "+b;$("#am").classList.add("on");
+  const ring=()=>{beep();setTimeout(beep,450);if(navigator.vibrate)navigator.vibrate([300,150,300])};
+  ring();ALM=setInterval(ring,1600);notify(t,b+" Ketuk untuk mematikan alarm.");pDraw();
+}
+function alarmStop(){
+  if(ALM){clearInterval(ALM);ALM=null}$("#am").classList.remove("on");
+  if(navigator.vibrate)navigator.vibrate(0);
+  try{if(NOW){NOW.close();NOW=null}if(SW&&SW.getNotifications)SW.getNotifications({tag:"pomo"}).then(l=>l.forEach(n=>n.close()))}catch(e){}
+  pDraw();
+}
+$("#am").onclick=alarmStop;
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("/sw.js").then(r=>SW=r).catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data=="stop-alarm")alarmStop()});
+}
+$("#pp").onclick=()=>{alarmStop();ctx();
+  if("Notification" in window&&Notification.permission=="default")Notification.requestPermission();
+  if(P.run){P.left=Math.ceil((P.end-Date.now())/1000);P.run=false}else{P.end=Date.now()+P.left*1000;P.run=true}pDraw()};
+$("#pr").onclick=()=>{alarmStop();P.run=false;P.left=PL[P.mode][1];pDraw()};
+$("#pm").onclick=()=>{alarmStop();P.mode=P.mode=="f"?"b":"f";P.run=false;P.left=PL[P.mode][1];pDraw()};
+function tick(){
+  if(!P.run)return;
+  if(pDraw()>0)return;
+  const fin=P.mode;P.run=false;
+  if(fin=="f"){day(today()).m+=25;save()}
+  P.mode=fin=="f"?"b":"f";P.left=PL[P.mode][1];
+  alarmStart(fin=="f"?"⏰ Sesi fokus selesai.":"⏰ Istirahat selesai.",fin=="f"?"Waktunya istirahat 5 menit.":"Waktunya kembali fokus.");
+}
+try{const W=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(1),500)"])));W.onmessage=tick}catch(e){setInterval(tick,500)}
 
 /* ---------- Hitungan ---------- */
 function streak(){let s=today(),n=0;if(!studied(s))s=add(s,-1);while(studied(s)){n++;s=add(s,-1)}return n}
