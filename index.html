@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tracker UTBK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:#38383a;--tx:#f5f5f7;--mu:#98989d;--bl:#0a84ff;--gr:#30d158;--or:#ff9f0a;--rd:#ff453a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:880px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:17px;font-weight:600;margin-bottom:12px}
+.card{background:var(--card);border-radius:18px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.stat span{color:var(--mu);font-size:13px}
+.pomo{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 8px 6px 14px}
+.pomo .t{font-variant-numeric:tabular-nums;font-weight:600;min-width:46px}
+.pomo .m{color:var(--mu);font-size:12px;cursor:pointer;background:none;border:0}
+.ib{width:30px;height:30px;border-radius:50%;border:0;background:var(--card2);color:var(--tx);cursor:pointer;font-size:13px}
+.ib.on{background:var(--bl)}
+.sync{font-size:12px;color:var(--mu);cursor:pointer;background:none;border:0;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}.dot.ok{background:var(--gr)}.dot.err{background:var(--rd)}
+.al{border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.al.w1{background:rgba(255,159,10,.16);color:#ffc266}.al.r1{background:rgba(10,132,255,.16);color:#7cbcff}
+.al button{background:none;border:0;color:inherit;cursor:pointer;font-weight:600}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:16px 0}
+.seg button{flex:1;border:0;background:none;color:var(--mu);padding:8px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--tx)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select{background:var(--card2);border:0;border-radius:10px;color:var(--tx);padding:10px 12px;font:inherit;color-scheme:dark;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--bl)}
+.btn{background:var(--bl);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.g{background:var(--card2);color:var(--tx)}
+.chk{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-of-type{border-top:0}
+.cb{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent;font-size:14px}
+.chk.d .cb{background:var(--gr);border-color:var(--gr);color:#000}
+.chk.d span{color:var(--mu);text-decoration:line-through}
+.bar{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--gr);transition:width .3s}
+.week{display:flex;gap:6px;margin-top:14px}
+.week div{flex:1;text-align:center;font-size:11px;color:var(--mu)}
+.week i{display:block;margin:4px auto 0;width:26px;height:26px;border-radius:50%;background:var(--card2)}
+.week .s i{background:var(--gr)}.week .m i{background:var(--rd);opacity:.7}.week .t i{outline:2px solid var(--bl)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{color:var(--mu);font-size:12px;padding:4px 0}
+.cal button{aspect-ratio:1;border:0;border-radius:12px;background:none;color:var(--tx);font:inherit;cursor:pointer;position:relative}
+.cal button.s{background:rgba(48,209,88,.18)}.cal button.n{outline:1px solid var(--bl)}.cal button.sel{background:var(--bl)}
+.cal button em{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:var(--or)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.li small{color:var(--mu);display:block}
+.x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:18px}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin:10px 0}
+.mu{color:var(--mu);font-size:13px}
+#md{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(20px);display:none;place-items:center;padding:20px;z-index:9}
+#md.on{display:grid}#md .card{max-width:380px;width:100%}
+svg text{fill:var(--mu);font-size:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <h1>Tracker UTBK</h1>
+  <div class="row">
+    <div class="pomo"><button class="m" id="pm"></button><span class="t" id="pt"></span><button class="ib" id="pp">▶</button><button class="ib" id="pr">↺</button></div>
+    <button class="sync" id="sy"><i class="dot" id="sd"></i><span id="st">Belum tersinkron</span></button>
+  </div>
+</header>
+<div class="grid" id="ov"></div>
+<div id="al"></div>
+<div class="seg" id="tabs"></div>
+<div id="pane"></div>
+</div>
+
+<div id="md"><div class="card">
+  <h2>Kode sinkron</h2>
+  <p class="mu" style="margin-bottom:12px">Masukkan kode yang sama di setiap perangkat agar datanya sama. Gunakan kode yang sulit ditebak (min. 6 karakter).</p>
+  <div class="row"><input id="ci" placeholder="contoh: belajar-gz-2027" style="flex:1"><button class="btn" id="cg">Masuk</button></div>
+  <p class="mu" id="ce" style="margin-top:8px;color:var(--rd)"></p>
+</div></div>
+
+<script>
+const SUBS=[["Penalaran Umum","PU"],["Pengetahuan & Pemahaman Umum","PPU"],["Pemahaman Bacaan & Menulis","PBM"],["Pengetahuan Kuantitatif","PK"],["Literasi Bahasa Indonesia","LBI"],["Literasi Bahasa Inggris","LBE"],["Penalaran Matematika","PM"]];
+const TASKS=["Pelajari materi","Kerjakan latihan soal","Review kesalahan"];
+const HARI=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const pd=s=>new Date(s+"T00:00:00");
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const defSub=s=>Math.round(Date.parse(s+"T00:00:00Z")/864e5)%7;
+const fmt=s=>pd(s).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let D=JSON.parse(localStorage.getItem("utbk_data")||"null")||{u:0,start:today(),exam:"",days:{},tos:[],rem:[]};
+let tab="today",cm=new Date(),sel=today(),code=localStorage.getItem("utbk_code")||"",pushT;
+
+const day=s=>D.days[s]||(D.days[s]={sub:defSub(s),t:[0,0,0],m:0});
+const studied=s=>{const d=D.days[s];return !!d&&(d.t.some(x=>x)||d.m>0)};
+
+function save(){D.u=Date.now();localStorage.setItem("utbk_data",JSON.stringify(D));render();clearTimeout(pushT);pushT=setTimeout(push,700)}
+
+/* ---------- Sinkronisasi ---------- */
+function status(t,c){$("#st").textContent=t;$("#sd").className="dot "+(c||"")}
+async function push(){
+  if(!code)return;status("Menyimpan…");
+  try{const r=await fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,data:D})});
+    if(!r.ok)throw new Error((await r.json()).error);status("Tersinkron","ok")}catch(e){status("Gagal sinkron","err")}
+}
+async function pull(first){
+  if(!code)return;
+  try{const r=await fetch("/api/data?code="+encodeURIComponent(code));const j=await r.json();if(!r.ok)throw new Error(j.error);
+    if(j.data&&j.data.u>D.u){D=j.data;localStorage.setItem("utbk_data",JSON.stringify(D));render();status("Tersinkron","ok")}
+    else if(D.u>(j.data?j.data.u:-1)){await push()}else status("Tersinkron","ok");
+    return true}catch(e){status("Gagal sinkron","err");$("#ce").textContent=e.message;return false}
+}
+$("#cg").onclick=async()=>{const v=$("#ci").value.trim();if(v.length<6){$("#ce").textContent="Minimal 6 karakter";return}
+  const old=code;code=v;$("#ce").textContent="";if(await pull()){localStorage.setItem("utbk_code",code);$("#md").classList.remove("on")}else code=old};
+$("#sy").onclick=()=>{$("#ci").value=code;$("#md").classList.add("on")};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+setInterval(()=>{if(!document.hidden)pull()},30000);
+
+/* ---------- Pomodoro ---------- */
+const P={mode:"f",left:1500,end:0,run:false};
+const PL={f:["Fokus",1500],b:["Istirahat",300]};
+function pDraw(){const s=Math.max(0,P.run?Math.ceil((P.end-Date.now())/1000):P.left);
+  const t=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  $("#pt").textContent=t;$("#pm").textContent=PL[P.mode][0];$("#pp").textContent=P.run?"❚❚":"▶";$("#pp").className="ib"+(P.run?" on":"");
+  document.title=P.run?t+" · Tracker UTBK":"Tracker UTBK";return s}
+function beep(){try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.4)}catch(e){}}
+$("#pp").onclick=()=>{if(P.run){P.left=Math.ceil((P.end-Date.now())/1000);P.run=false}else{P.end=Date.now()+P.left*1000;P.run=true}pDraw()};
+$("#pr").onclick=()=>{P.run=false;P.left=PL[P.mode][1];pDraw()};
+$("#pm").onclick=()=>{P.mode=P.mode=="f"?"b":"f";P.run=false;P.left=PL[P.mode][1];pDraw()};
+setInterval(()=>{if(P.run&&pDraw()<=0){P.run=false;beep();if(P.mode=="f"){day(today()).m+=25;save()}P.mode=P.mode=="f"?"b":"f";P.left=PL[P.mode][1];pDraw()}else if(P.run)pDraw()},500);
+
+/* ---------- Hitungan ---------- */
+function streak(){let s=today(),n=0;if(!studied(s))s=add(s,-1);while(studied(s)){n++;s=add(s,-1)}return n}
+function missed(){let n=0,s=add(today(),-1);while(s>=D.start&&!studied(s)){n++;s=add(s,-1)}return n}
+function weekMins(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.m}return t}
+function toAvg(o){const v=o.sc.filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+
+/* ---------- Render ---------- */
+function render(){
+  const t=today(),d=day(t),done=d.t.filter(x=>x).length;
+  let cd="–",cl="Atur tanggal UTBK";
+  if(D.exam){const n=Math.ceil((pd(D.exam)-pd(t))/864e5);cd=n>=0?n:0;cl=n>=0?"hari menuju UTBK":"UTBK sudah lewat"}
+  const last=D.tos.length?toAvg(D.tos[D.tos.length-1]):null;
+  $("#ov").innerHTML=`<div class="card stat"><b>${cd}</b><span>${cl}</span></div>
+  <div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div>
+  <div class="card stat"><b>${done}/3</b><span>target hari ini</span></div>
+  <div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div>
+  <div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div>`;
+  let al="";const m=missed();
+  if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
+  D.rem.filter(r=>!r.done&&r.date<=t).forEach(r=>al+=`<div class="al r1"><span>🔔 ${esc(r.text)} <small>(${r.date==t?"hari ini":fmt(r.date)}${r.time?" · "+r.time:""})</small></span><button data-rd="${r.id}">Selesai</button></div>`);
+  $("#al").innerHTML=al;
+  $("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  $("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():vTo();
+  pDraw();
+}
+
+function vToday(){
+  const t=today(),d=day(t),n=d.t.filter(x=>x).length;
+  let wk="";for(let i=6;i>=0;i--){const s=add(t,-i),dt=pd(s);
+    const c=(studied(s)?"s":(s<t&&s>=D.start?"m":""))+(s==t?" t":"");
+    wk+=`<div class="${c}">${HARI[(dt.getDay()+6)%7]}<i></i></div>`}
+  return `<div class="card"><h2>Target hari ini</h2>
+  <div class="row" style="justify-content:space-between"><select id="sub">${SUBS.map((s,i)=>`<option value="${i}" ${i==d.sub?"selected":""}>${s[0]}</option>`).join("")}</select><span class="mu">${n}/3 selesai · ${d.m} menit fokus</span></div>
+  <div class="bar"><i style="width:${n/3*100}%"></i></div>
+  ${TASKS.map((x,i)=>`<div class="chk ${d.t[i]?"d":""}" data-ck="${i}"><div class="cb">✓</div><span>${x}</span></div>`).join("")}
+  <div class="week">${wk}</div></div>
+  <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu">Subtes berganti otomatis tiap hari, 7 subtes dalam seminggu.</span></div></div>`;
+}
+
+function vCal(){
+  const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
+  let g=HARI.map(h=>`<div class="h">${h}</div>`).join("")+"<span></span>".repeat(off);
+  for(let i=1;i<=dim;i++){const s=ymd(new Date(y,mo,i)),hasR=D.rem.some(r=>r.date==s&&!r.done);
+    g+=`<button data-d="${s}" class="${studied(s)?"s ":""}${s==today()?"n ":""}${s==sel?"sel":""}">${i}${hasR?"<em></em>":""}</button>`}
+  const up=D.rem.filter(r=>!r.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="x" data-mo="-1">‹</button><h2 style="margin:0">${first.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</h2><button class="x" data-mo="1">›</button></div><div class="cal">${g}</div></div>
+  <div class="card" style="margin-top:10px"><h2>Pengingat</h2>
+  <form class="row" id="rf"><input type="date" id="rd" value="${sel}" required><input type="time" id="rt"><input id="rx" placeholder="Misalnya: Try out PU jam 9" required style="flex:1;min-width:160px"><button class="btn">Tambah</button></form>
+  ${up.length?up.map(r=>`<div class="li"><div>${esc(r.text)}<small>${fmt(r.date)}${r.time?" · "+r.time:""}</small></div><div><button class="x" data-rd="${r.id}" title="Selesai">✓</button><button class="x" data-rx="${r.id}" title="Hapus">×</button></div></div>`).join(""):`<p class="mu" style="margin-top:12px">Belum ada pengingat. Pilih tanggal lalu tambahkan.</p>`}</div>`;
+}
+
+function vTo(){
+  const L=D.tos,pts=L.map(o=>toAvg(o)).map((v,i)=>[i,v]).filter(p=>p[1]!==null);
+  let ch="";
+  if(pts.length>1){const mx=Math.max(...pts.map(p=>p[1]),1),mn=Math.min(...pts.map(p=>p[1])),r=Math.max(mx-mn,1),W=640,H=140;
+    const xy=pts.map((p,i)=>[20+i*(W-40)/(pts.length-1),H-20-(p[1]-mn)/r*(H-40)]);
+    ch=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-bottom:8px"><polyline fill="none" stroke="#0a84ff" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(a=>a.join(",")).join(" ")}"/>${xy.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#0a84ff"/><text x="${a[0]}" y="${a[1]-9}" text-anchor="middle">${Math.round(pts[i][1])}</text>`).join("")}</svg>`}
+  return `<div class="card"><h2>Catat nilai TO</h2><form id="tf"><div class="row"><input type="date" id="td" value="${today()}" required><input id="tn" placeholder="Nama TO" required style="flex:1"></div>
+  <div class="sc">${SUBS.map((s,i)=>`<input type="number" min="0" max="1000" step="any" data-s="${i}" placeholder="${s[1]}" title="${s[0]}">`).join("")}</div>
+  <button class="btn">Simpan</button></form></div>
+  <div class="card" style="margin-top:10px"><h2>Riwayat</h2>${ch}${L.length?L.slice().reverse().map(o=>{const a=toAvg(o);return `<div class="li"><div>${esc(o.name)}<small>${fmt(o.date)} · ${o.sc.map((v,i)=>v===null?"":SUBS[i][1]+" "+v).filter(Boolean).join(" · ")}</small></div><div class="row"><b>${a===null?"–":Math.round(a)}</b><button class="x" data-dt="${o.id}">×</button></div></div>`}).join(""):`<p class="mu">Belum ada nilai TO. Isi subtes yang diujikan saja.</p>`}</div>`;
+}
+
+/* ---------- Event ---------- */
+document.addEventListener("click",e=>{
+  const g=a=>e.target.closest("["+a+"]");let el;
+  if(el=g("data-tab")){tab=el.dataset.tab;render()}
+  else if(el=g("data-ck")){const d=day(today()),i=+el.dataset.ck;d.t[i]=d.t[i]?0:1;save()}
+  else if(el=g("data-d")){sel=el.dataset.d;render()}
+  else if(el=g("data-mo")){cm=new Date(cm.getFullYear(),cm.getMonth()+ +el.dataset.mo,1);render()}
+  else if(el=g("data-rd")){const r=D.rem.find(x=>x.id==el.dataset.rd);if(r){r.done=1;save()}}
+  else if(el=g("data-rx")){D.rem=D.rem.filter(x=>x.id!=el.dataset.rx);save()}
+  else if(el=g("data-dt")){if(confirm("Hapus nilai TO ini?")){D.tos=D.tos.filter(x=>x.id!=el.dataset.dt);save()}}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id=="sub"){day(today()).sub=+e.target.value;save()}
+  if(e.target.id=="exam"){D.exam=e.target.value;save()}
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id=="rf"){D.rem.push({id:uid(),date:$("#rd").value,time:$("#rt").value,text:$("#rx").value.trim()});sel=$("#rd").value;save()}
+  if(e.target.id=="tf"){const sc=[...document.querySelectorAll("[data-s]")].map(i=>i.value===""?null:+i.value);
+    if(sc.every(v=>v===null)){alert("Isi minimal satu nilai subtes");return}
+    D.tos.push({id:uid(),date:$("#td").value,name:$("#tn").value.trim(),sc});D.tos.sort((a,b)=>a.date.localeCompare(b.date));save()}
+});
+
+render();
+if(code)pull();else $("#md").classList.add("on");
+</script>
+</body>
+</html>
