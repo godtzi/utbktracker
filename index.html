@@ -100,7 +100,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 let D=JSON.parse(localStorage.getItem("utbk_data")||"null")||{u:0,start:today(),exam:"",days:{},tos:[],rem:[]};
 let tab="today",cm=new Date(),sel=today(),code=localStorage.getItem("utbk_code")||"",pushT;
 
-const day=s=>D.days[s]||(D.days[s]={sub:defSub(s),t:[0,0,0],m:0});
+const day=s=>D.days[s]||(D.days[s]={sub:defSub(s),t:[0,0,0],m:0,q:0});
 const studied=s=>{const d=D.days[s];return !!d&&(d.t.some(x=>x)||d.m>0)};
 
 function save(){D.u=Date.now();localStorage.setItem("utbk_data",JSON.stringify(D));render();clearTimeout(pushT);pushT=setTimeout(push,700)}
@@ -142,6 +142,7 @@ setInterval(()=>{if(P.run&&pDraw()<=0){P.run=false;beep();if(P.mode=="f"){day(to
 function streak(){let s=today(),n=0;if(!studied(s))s=add(s,-1);while(studied(s)){n++;s=add(s,-1)}return n}
 function missed(){let n=0,s=add(today(),-1);while(s>=D.start&&!studied(s)){n++;s=add(s,-1)}return n}
 function weekMins(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.m}return t}
+function weekQ(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.q||0}return t}
 function toAvg(o){const v=o.sc.filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 
 /* ---------- Render ---------- */
@@ -154,6 +155,7 @@ function render(){
   <div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div>
   <div class="card stat"><b>${done}/3</b><span>target hari ini</span></div>
   <div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div>
+  <div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div>
   <div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div>`;
   let al="";const m=missed();
   if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
@@ -172,10 +174,15 @@ function vToday(){
   return `<div class="card"><h2>Target hari ini</h2>
   <div class="row" style="justify-content:space-between"><select id="sub">${SUBS.map((s,i)=>`<option value="${i}" ${i==d.sub?"selected":""}>${s[0]}</option>`).join("")}</select><span class="mu">${n}/3 selesai · ${d.m} menit fokus</span></div>
   <div class="bar"><i style="width:${n/3*100}%"></i></div>
-  ${TASKS.map((x,i)=>`<div class="chk ${d.t[i]?"d":""}" data-ck="${i}"><div class="cb">✓</div><span>${x}</span></div>`).join("")}
+  ${TASKS.map((x,i)=>`<div class="chk ${d.t[i]?"d":""}" data-ck="${i}"><div class="cb">✓</div><span>${x}</span></div>`+(i==1?`<div class="row" style="padding:0 0 12px 36px"><input type="number" id="qn" min="0" step="1" value="${d.q||""}" placeholder="Jumlah soal" style="width:130px"><span class="mu">soal berhasil dikerjakan hari ini</span></div>`:"")).join("")}
   <div class="week">${wk}</div></div>
+  ${vQlog()}
   <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu">Subtes berganti otomatis tiap hari, 7 subtes dalam seminggu.</span></div></div>`;
 }
+
+function vQlog(){
+  const ks=Object.keys(D.days).filter(k=>(D.days[k].q||0)>0).sort().reverse(),tot=ks.reduce((a,k)=>a+D.days[k].q,0);
+  return `<div class="card" style="margin-top:10px"><h2>Log latihan soal</h2>`+(ks.length?`<p class="mu">Total ${tot} soal dalam ${ks.length} hari</p>`+ks.slice(0,14).map(k=>`<div class="li"><div>${fmt(k)}<small>${SUBS[D.days[k].sub][0]}</small></div><b>${D.days[k].q} soal</b></div>`).join("")+(ks.length>14?`<p class="mu" style="margin-top:10px">Menampilkan 14 hari terakhir.</p>`:""):`<p class="mu">Belum ada catatan. Isi jumlah soal di checklist latihan soal.</p>`)+`</div>`}
 
 function vCal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
@@ -215,6 +222,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   if(e.target.id=="sub"){day(today()).sub=+e.target.value;save()}
   if(e.target.id=="exam"){D.exam=e.target.value;save()}
+  if(e.target.id=="qn"){const d=day(today());d.q=Math.max(0,Math.floor(+e.target.value||0));if(d.q>0)d.t[1]=1;save()}
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();
