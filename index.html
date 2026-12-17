@@ -57,6 +57,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--bl)}
 .mu{color:var(--mu);font-size:13px}
 #am{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:10;background:var(--or);color:#000;border-radius:var(--r);padding:14px 16px;display:none;justify-content:space-between;align-items:center;gap:12px;font-weight:600;max-width:600px;margin:0 auto;cursor:pointer}
 #am.on{display:flex}#am .btn{background:#000;color:#fff}
+.sub+.sub{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 #md{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(20px);display:none;place-items:center;padding:20px;z-index:9}
 #md.on{display:grid}#md .card{max-width:380px;width:100%}
 svg text{fill:var(--mu);font-size:10px}
@@ -66,7 +67,7 @@ svg text{fill:var(--mu);font-size:10px}
 <body>
 <div class="w">
 <header>
-  <h1>Godtzi-Tracker UTBK</h1>
+  <h1>Tracker UTBK</h1>
   <div class="row">
     <div class="pomo"><button class="m" id="pm"></button><span class="t" id="pt"></span><button class="ib" id="pp">▶</button><button class="ib" id="pr">↺</button></div>
     <button class="sync" id="sy"><i class="dot" id="sd"></i><span id="st">Belum tersinkron</span></button>
@@ -82,7 +83,7 @@ svg text{fill:var(--mu);font-size:10px}
 <div id="md"><div class="card">
   <h2>Kode sinkron</h2>
   <p class="mu" style="margin-bottom:12px">Masukkan kode yang sama di setiap perangkat agar datanya sama. Gunakan kode yang sulit ditebak (min. 6 karakter).</p>
-  <div class="row"><input id="ci" placeholder=" " style="flex:1"><button class="btn" id="cg">Masuk</button></div>
+  <div class="row"><input id="ci" placeholder="contoh: belajar-gz-2027" style="flex:1"><button class="btn" id="cg">Masuk</button></div>
   <p class="mu" id="ce" style="margin-top:8px;color:var(--rd)"></p>
 </div></div>
 
@@ -104,9 +105,10 @@ let D=JSON.parse(localStorage.getItem("utbk_data")||"null")||{u:0,start:today(),
 let tab="today",cm=new Date(),sel=today(),code=localStorage.getItem("utbk_code")||"",pushT;
 
 const day=s=>D.days[s]||(D.days[s]={sub:defSub(s),t:[0,0,0],m:0,q:0});
-const studied=s=>{const d=D.days[s];return !!d&&(d.t.some(x=>x)||d.m>0)};
+const ents=d=>[d,...(d.x||[])];
+const studied=s=>{const d=D.days[s];return !!d&&(d.m>0||ents(d).some(e=>e.t.some(v=>v)||(e.q||0)>0))};
 
-function save(){D.u=Date.now();localStorage.setItem("utbk_data",JSON.stringify(D));render();clearTimeout(pushT);pushT=setTimeout(push,700)}
+function save(q){D.u=Date.now();localStorage.setItem("utbk_data",JSON.stringify(D));render(q);if(q){const m=$("#mn");if(m)m.textContent=day(today()).m+" menit fokus"}clearTimeout(pushT);pushT=setTimeout(push,700)}
 
 /* ---------- Sinkronisasi ---------- */
 function status(t,c){$("#st").textContent=t;$("#sd").className="dot "+(c||"")}
@@ -130,7 +132,7 @@ setInterval(()=>{if(!document.hidden)pull()},30000);
 
 /* ---------- Pomodoro ---------- */
 let ALM=null,AC=null,SW=null,NOW=null;
-const P={mode:"f",left:1500,end:0,run:false};
+const P={mode:"f",left:1500,end:0,run:false,acc:0,last:0};
 const PL={f:["Fokus",1500],b:["Istirahat",300]};
 function pDraw(){const s=Math.max(0,P.run?Math.ceil((P.end-Date.now())/1000):P.left);
   const t=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
@@ -159,14 +161,18 @@ if("serviceWorker" in navigator){
 }
 $("#pp").onclick=()=>{alarmStop();ctx();
   if("Notification" in window&&Notification.permission=="default")Notification.requestPermission();
-  if(P.run){P.left=Math.ceil((P.end-Date.now())/1000);P.run=false}else{P.end=Date.now()+P.left*1000;P.run=true}pDraw()};
-$("#pr").onclick=()=>{alarmStop();P.run=false;P.left=PL[P.mode][1];pDraw()};
-$("#pm").onclick=()=>{alarmStop();P.mode=P.mode=="f"?"b":"f";P.run=false;P.left=PL[P.mode][1];pDraw()};
+  if(P.run){stopAcc();P.left=Math.ceil((P.end-Date.now())/1000);P.run=false}else{P.end=Date.now()+P.left*1000;P.run=true;P.acc=0;P.last=Date.now()}pDraw()};
+$("#pr").onclick=()=>{alarmStop();stopAcc();P.run=false;P.left=PL[P.mode][1];pDraw()};
+$("#pm").onclick=()=>{alarmStop();stopAcc();P.mode=P.mode=="f"?"b":"f";P.run=false;P.left=PL[P.mode][1];pDraw()};
+function accrue(){const n=Math.min(Date.now(),P.end);if(P.run&&P.mode=="f"&&n>P.last)P.acc+=(n-P.last)/1000;P.last=Date.now()}
+function flush(fin){const m=fin?Math.round(P.acc/60):Math.floor(P.acc/60);if(fin)P.acc=0;else P.acc-=m*60;if(m>0){day(today()).m+=m;return true}return false}
+function stopAcc(){if(P.run)accrue();if(flush(true))save()}
 function tick(){
   if(!P.run)return;
+  accrue();if(flush(false))save(true);
   if(pDraw()>0)return;
   const fin=P.mode;P.run=false;
-  if(fin=="f"){day(today()).m+=25;save()}
+  if(fin=="f"){flush(true);save()}
   P.mode=fin=="f"?"b":"f";P.left=PL[P.mode][1];
   alarmStart(fin=="f"?"⏰ Sesi fokus selesai.":"⏰ Istirahat selesai.",fin=="f"?"Waktunya istirahat 5 menit.":"Waktunya kembali fokus.");
 }
@@ -176,18 +182,18 @@ try{const W=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessag
 function streak(){let s=today(),n=0;if(!studied(s))s=add(s,-1);while(studied(s)){n++;s=add(s,-1)}return n}
 function missed(){let n=0,s=add(today(),-1);while(s>=D.start&&!studied(s)){n++;s=add(s,-1)}return n}
 function weekMins(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.m}return t}
-function weekQ(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.q||0}return t}
+function weekQ(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=ents(d).reduce((a,e)=>a+(e.q||0),0)}return t}
 function toAvg(o){const v=o.sc.filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 
 /* ---------- Render ---------- */
-function render(){
-  const t=today(),d=day(t),done=d.t.filter(x=>x).length;
+function render(qk){
+  const t=today(),d=day(t),E=ents(d),done=E.reduce((a,e)=>a+e.t.filter(v=>v).length,0),tot=E.length*3;
   let cd="–",cl="Atur tanggal UTBK";
   if(D.exam){const n=Math.ceil((pd(D.exam)-pd(t))/864e5);cd=n>=0?n:0;cl=n>=0?"hari menuju UTBK":"UTBK sudah lewat"}
   const last=D.tos.length?toAvg(D.tos[D.tos.length-1]):null;
   $("#ov").innerHTML=`<div class="card stat"><b>${cd}</b><span>${cl}</span></div>
   <div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div>
-  <div class="card stat"><b>${done}/3</b><span>target hari ini</span></div>
+  <div class="card stat"><b>${done}/${tot}</b><span>target hari ini</span></div>
   <div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div>
   <div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div>
   <div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div>`;
@@ -195,28 +201,33 @@ function render(){
   if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
   D.rem.filter(r=>!r.done&&r.date<=t).forEach(r=>al+=`<div class="al r1"><span>🔔 ${esc(r.text)} <small>(${r.date==t?"hari ini":fmt(r.date)}${r.time?" · "+r.time:""})</small></span><button data-rd="${r.id}">Selesai</button></div>`);
   $("#al").innerHTML=al;
-  $("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
-  $("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():vTo();
+  if(!qk)$("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  if(!qk)$("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():vTo();
   pDraw();
 }
 
 function vToday(){
-  const t=today(),d=day(t),n=d.t.filter(x=>x).length;
+  const t=today(),d=day(t),E=ents(d);
+  const done=E.reduce((a,e)=>a+e.t.filter(v=>v).length,0),tot=E.length*3;
   let wk="";for(let i=6;i>=0;i--){const s=add(t,-i),dt=pd(s);
     const c=(studied(s)?"s":(s<t&&s>=D.start?"m":""))+(s==t?" t":"");
     wk+=`<div class="${c}">${HARI[(dt.getDay()+6)%7]}<i></i></div>`}
+  const cards=E.map((e,k)=>`<div class="sub"><div class="row" style="justify-content:space-between"><select data-sub="${k}">${SUBS.map((s,i)=>`<option value="${i}" ${i==e.sub?"selected":""}>${s[0]}</option>`).join("")}</select>${k?`<button class="x" data-rmx="${k}" title="Hapus subtes ini">×</button>`:""}</div>
+  ${TASKS.map((x,i)=>`<div class="chk ${e.t[i]?"d":""}" data-ck="${k},${i}"><div class="cb">✓</div><span>${x}</span></div>`+(i==1?`<div class="row" style="padding:0 0 12px 36px"><input type="number" data-q="${k}" min="0" step="1" value="${e.q||""}" placeholder="Jumlah soal" style="width:130px"><span class="mu">soal berhasil dikerjakan</span></div>`:"")).join("")}</div>`).join("");
   return `<div class="card"><h2>Target hari ini</h2>
-  <div class="row" style="justify-content:space-between"><select id="sub">${SUBS.map((s,i)=>`<option value="${i}" ${i==d.sub?"selected":""}>${s[0]}</option>`).join("")}</select><span class="mu">${n}/3 selesai · ${d.m} menit fokus</span></div>
-  <div class="bar"><i style="width:${n/3*100}%"></i></div>
-  ${TASKS.map((x,i)=>`<div class="chk ${d.t[i]?"d":""}" data-ck="${i}"><div class="cb">✓</div><span>${x}</span></div>`+(i==1?`<div class="row" style="padding:0 0 12px 36px"><input type="number" id="qn" min="0" step="1" value="${d.q||""}" placeholder="Jumlah soal" style="width:130px"><span class="mu">soal berhasil dikerjakan hari ini</span></div>`:"")).join("")}
+  <div class="row" style="justify-content:space-between"><span class="mu">${done}/${tot} selesai</span><span class="mu" id="mn">${d.m} menit fokus</span></div>
+  <div class="bar"><i style="width:${tot?done/tot*100:0}%"></i></div>
+  ${cards}
+  <button class="btn g" id="addsub" style="margin-top:12px">+ Tambah subtes</button>
   <div class="week">${wk}</div></div>
   ${vQlog()}
-  <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu"> - </span></div></div>`;
+  <div class="card" style="margin-top:10px"><h2>Tanggal UTBK</h2><div class="row"><input type="date" id="exam" value="${D.exam}"><span class="mu">Tiap hari subtes utama berganti otomatis; tambah subtes lain kalau belajar lebih dari satu.</span></div></div>`;
 }
 
 function vQlog(){
-  const ks=Object.keys(D.days).filter(k=>(D.days[k].q||0)>0).sort().reverse(),tot=ks.reduce((a,k)=>a+D.days[k].q,0);
-  return `<div class="card" style="margin-top:10px"><h2>Log latihan soal</h2>`+(ks.length?`<p class="mu">Total ${tot} soal dalam ${ks.length} hari</p>`+ks.slice(0,14).map(k=>`<div class="li"><div>${fmt(k)}<small>${SUBS[D.days[k].sub][0]}</small></div><b>${D.days[k].q} soal</b></div>`).join("")+(ks.length>14?`<p class="mu" style="margin-top:10px">Menampilkan 14 hari terakhir.</p>`:""):`<p class="mu">Belum ada catatan. Isi jumlah soal di checklist latihan soal.</p>`)+`</div>`}
+  const qs=d=>ents(d).reduce((a,e)=>a+(e.q||0),0);
+  const ks=Object.keys(D.days).filter(k=>qs(D.days[k])>0).sort().reverse(),tot=ks.reduce((a,k)=>a+qs(D.days[k]),0);
+  return `<div class="card" style="margin-top:10px"><h2>Log latihan soal</h2>`+(ks.length?`<p class="mu">Total ${tot} soal dalam ${ks.length} hari</p>`+ks.slice(0,14).map(k=>{const d=D.days[k];return `<div class="li"><div>${fmt(k)}<small>${ents(d).filter(e=>(e.q||0)>0).map(e=>SUBS[e.sub][1]+" "+e.q).join(" · ")}</small></div><b>${qs(d)} soal</b></div>`}).join("")+(ks.length>14?`<p class="mu" style="margin-top:10px">Menampilkan 14 hari terakhir.</p>`:""):`<p class="mu">Belum ada catatan. Isi jumlah soal di checklist latihan soal.</p>`)+`</div>`}
 
 function vCal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
@@ -246,7 +257,9 @@ function vTo(){
 document.addEventListener("click",e=>{
   const g=a=>e.target.closest("["+a+"]");let el;
   if(el=g("data-tab")){tab=el.dataset.tab;render()}
-  else if(el=g("data-ck")){const d=day(today()),i=+el.dataset.ck;d.t[i]=d.t[i]?0:1;save()}
+  else if(el=g("data-ck")){const [k,i]=el.dataset.ck.split(",").map(Number),en=ents(day(today()))[k];en.t[i]=en.t[i]?0:1;save()}
+  else if(el=g("data-rmx")){const d=day(today()),k=+el.dataset.rmx,en=d.x[k-1];if(!(en.t.some(v=>v)||en.q)||confirm("Hapus subtes ini beserta catatannya?")){d.x.splice(k-1,1);save()}}
+  else if(e.target.closest("#addsub")){const d=day(today()),u=ents(d).map(x=>x.sub),n=[0,1,2,3,4,5,6].find(i=>!u.includes(i));(d.x=d.x||[]).push({sub:n===undefined?0:n,t:[0,0,0],q:0});save()}
   else if(el=g("data-d")){sel=el.dataset.d;render()}
   else if(el=g("data-mo")){cm=new Date(cm.getFullYear(),cm.getMonth()+ +el.dataset.mo,1);render()}
   else if(el=g("data-rd")){const r=D.rem.find(x=>x.id==el.dataset.rd);if(r){r.done=1;save()}}
@@ -254,9 +267,9 @@ document.addEventListener("click",e=>{
   else if(el=g("data-dt")){if(confirm("Hapus nilai TO ini?")){D.tos=D.tos.filter(x=>x.id!=el.dataset.dt);save()}}
 });
 document.addEventListener("change",e=>{
-  if(e.target.id=="sub"){day(today()).sub=+e.target.value;save()}
+  if(e.target.dataset.sub!==undefined){ents(day(today()))[+e.target.dataset.sub].sub=+e.target.value;save()}
   if(e.target.id=="exam"){D.exam=e.target.value;save()}
-  if(e.target.id=="qn"){const d=day(today());d.q=Math.max(0,Math.floor(+e.target.value||0));if(d.q>0)d.t[1]=1;save()}
+  if(e.target.dataset.q!==undefined){const x=ents(day(today()))[+e.target.dataset.q];x.q=Math.max(0,Math.floor(+e.target.value||0));if(x.q>0)x.t[1]=1;save()}
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();
