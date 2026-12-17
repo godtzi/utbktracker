@@ -182,6 +182,7 @@ try{const W=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessag
 function streak(){let s=today(),n=0;if(!studied(s))s=add(s,-1);while(studied(s)){n++;s=add(s,-1)}return n}
 function missed(){let n=0,s=add(today(),-1);while(s>=D.start&&!studied(s)){n++;s=add(s,-1)}return n}
 function weekMins(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=d.m}return t}
+function allQ(){return Object.values(D.days).reduce((a,d)=>a+ents(d).reduce((b,e)=>b+(e.q||0),0),0)}
 function weekQ(){let t=0;for(let i=0;i<7;i++){const d=D.days[add(today(),-i)];if(d)t+=ents(d).reduce((a,e)=>a+(e.q||0),0)}return t}
 function toAvg(o){const v=o.sc.filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 
@@ -196,13 +197,14 @@ function render(qk){
   <div class="card stat"><b>${done}/${tot}</b><span>target hari ini</span></div>
   <div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div>
   <div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div>
+  <div class="card stat"><b>${allQ()}</b><span>total soal selama ini</span></div>
   <div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div>`;
   let al="";const m=missed();
   if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
   D.rem.filter(r=>!r.done&&r.date<=t).forEach(r=>al+=`<div class="al r1"><span>🔔 ${esc(r.text)} <small>(${r.date==t?"hari ini":fmt(r.date)}${r.time?" · "+r.time:""})</small></span><button data-rd="${r.id}">Selesai</button></div>`);
   $("#al").innerHTML=al;
-  if(!qk)$("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
-  if(!qk)$("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():vTo();
+  if(!qk)$("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"],["log","Semua log"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  if(!qk)$("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():tab=="log"?vLog():vTo();
   pDraw();
 }
 
@@ -228,6 +230,28 @@ function vQlog(){
   const qs=d=>ents(d).reduce((a,e)=>a+(e.q||0),0);
   const ks=Object.keys(D.days).filter(k=>qs(D.days[k])>0).sort().reverse(),tot=ks.reduce((a,k)=>a+qs(D.days[k]),0);
   return `<div class="card" style="margin-top:10px"><h2>Log latihan soal</h2>`+(ks.length?`<p class="mu">Total ${tot} soal dalam ${ks.length} hari</p>`+ks.slice(0,14).map(k=>{const d=D.days[k];return `<div class="li"><div>${fmt(k)}<small>${ents(d).filter(e=>(e.q||0)>0).map(e=>SUBS[e.sub][1]+" "+e.q).join(" · ")}</small></div><b>${qs(d)} soal</b></div>`}).join("")+(ks.length>14?`<p class="mu" style="margin-top:10px">Menampilkan 14 hari terakhir.</p>`:""):`<p class="mu">Belum ada catatan. Isi jumlah soal di checklist latihan soal.</p>`)+`</div>`}
+
+function vLog(){
+  const ev={};
+  Object.keys(D.days).forEach(k=>{if(studied(k))ev[k]=1});
+  D.tos.forEach(o=>ev[o.date]=1);D.rem.forEach(r=>ev[r.date]=1);
+  const keys=Object.keys(ev).sort().reverse();
+  const dk=Object.keys(D.days).filter(studied),totM=dk.reduce((a,k)=>a+(D.days[k].m||0),0);
+  const sum=`<div class="grid"><div class="card stat"><b>${allQ()}</b><span>total soal</span></div><div class="card stat"><b>${totM}</b><span>total menit fokus</span></div><div class="card stat"><b>${dk.length}</b><span>hari belajar</span></div><div class="card stat"><b>${D.tos.length}</b><span>try out tercatat</span></div></div>`;
+  if(!keys.length)return sum+`<div class="card"><p class="mu">Belum ada catatan. Mulai dari checklist di tab Hari ini.</p></div>`;
+  return sum+keys.map(k=>{
+    const d=D.days[k];let h="";
+    if(d&&studied(k)){
+      h+=ents(d).map(e=>{const c=e.t.map((v,i)=>v?TASKS[i]:null).filter(Boolean).join(", ");
+        return `<div class="li"><div>${SUBS[e.sub][0]}<small>${c||"belum ada checklist"}</small></div><b>${e.q||0} soal</b></div>`}).join("");
+      if(d.m>0)h+=`<div class="li"><div>Fokus pomodoro</div><b>${d.m} menit</b></div>`;
+    }
+    D.tos.filter(o=>o.date==k).forEach(o=>{const a=toAvg(o);
+      h+=`<div class="li"><div>📝 TO: ${esc(o.name)}<small>${o.sc.map((v,i)=>v===null?"":SUBS[i][1]+" "+v).filter(Boolean).join(" · ")}</small></div><b>${a===null?"–":Math.round(a)}</b></div>`});
+    D.rem.filter(r=>r.date==k).forEach(r=>{
+      h+=`<div class="li"><div>🔔 ${esc(r.text)}<small>${r.time||""}</small></div><span class="mu">${r.done?"selesai":"belum"}</span></div>`});
+    return `<div class="card" style="margin-top:10px"><h2 style="margin-bottom:4px">${pd(k).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h2>${h}</div>`}).join("");
+}
 
 function vCal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
