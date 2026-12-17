@@ -15,6 +15,12 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
 h2{font-size:17px;font-weight:600;margin-bottom:12px}
 .card{background:var(--card);border-radius:var(--r);padding:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.g3{grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:520px){.g3 .card{padding:12px}.g3 .stat b{font-size:24px}.seg button{font-size:12.5px;padding:8px 2px}}
+.hero{background:linear-gradient(135deg,#0a84ff,#5e5ce6 55%,#bf5af2);border-radius:var(--r);padding:20px;color:#fff;margin-bottom:10px}
+.big{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:6px}
+.hs{display:flex;gap:20px;margin-top:18px;flex-wrap:wrap}.hs b{display:block;font-size:22px}.hs span{font-size:12px;opacity:.85}
+.hb{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;margin:8px 0}.hb div{height:8px;background:var(--card2);border-radius:2px}.hb i{display:block;height:100%;background:var(--bl);border-radius:2px}.hb b{font-size:13px}
 .stat b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .stat span{color:var(--mu);font-size:13px}
 .pomo{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:var(--r);padding:6px 8px 6px 14px}
@@ -73,7 +79,7 @@ svg text{fill:var(--mu);font-size:10px}
     <button class="sync" id="sy"><i class="dot" id="sd"></i><span id="st">Belum tersinkron</span></button>
   </div>
 </header>
-<div class="grid" id="ov"></div>
+<div id="ov"></div>
 <div id="al"></div>
 <div class="seg" id="tabs"></div>
 <div id="pane"></div>
@@ -192,19 +198,14 @@ function render(qk){
   let cd="–",cl="Atur tanggal UTBK";
   if(D.exam){const n=Math.ceil((pd(D.exam)-pd(t))/864e5);cd=n>=0?n:0;cl=n>=0?"hari menuju UTBK":"UTBK sudah lewat"}
   const last=D.tos.length?toAvg(D.tos[D.tos.length-1]):null;
-  $("#ov").innerHTML=`<div class="card stat"><b>${cd}</b><span>${cl}</span></div>
-  <div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div>
-  <div class="card stat"><b>${done}/${tot}</b><span>target hari ini</span></div>
-  <div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div>
-  <div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div>
-  <div class="card stat"><b>${allQ()}</b><span>total soal selama ini</span></div>
-  <div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div>`;
+  $("#ov").innerHTML=`<div class="grid g3"><div class="card stat"><b>${cd}</b><span>${cl}</span></div><div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div><div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div></div>
+  <div class="grid"><div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div><div class="card stat"><b>${done}/${tot}</b><span>target hari ini</span></div><div class="card stat"><b>${allQ()}</b><span>total soal selama ini</span></div><div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div></div>`;
   let al="";const m=missed();
   if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
   D.rem.filter(r=>!r.done&&r.date<=t).forEach(r=>al+=`<div class="al r1"><span>🔔 ${esc(r.text)} <small>(${r.date==t?"hari ini":fmt(r.date)}${r.time?" · "+r.time:""})</small></span><button data-rd="${r.id}">Selesai</button></div>`);
   $("#al").innerHTML=al;
-  if(!qk)$("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"],["log","Semua log"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
-  if(!qk)$("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():tab=="log"?vLog():vTo();
+  if(!qk)$("#tabs").innerHTML=[["today","Hari ini"],["cal","Kalender"],["to","Log TO"],["log","Semua log"],["rp","Replay"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  if(!qk)$("#pane").innerHTML=tab=="today"?vToday():tab=="cal"?vCal():tab=="log"?vLog():tab=="rp"?vReplay():vTo();
   pDraw();
 }
 
@@ -253,6 +254,74 @@ function vLog(){
     return `<div class="card" style="margin-top:10px"><h2 style="margin-bottom:4px">${pd(k).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h2>${h}</div>`}).join("");
 }
 
+const HARIF=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+const jam=m=>m>=60?(m/60).toFixed(1).replace(/\.0$/,"").replace(".",",")+" jam":m+" mnt";
+function wk0(s){const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+function rpStats(){
+  const ks=Object.keys(D.days).filter(studied).sort();
+  const S={days:ks.length,first:ks[0]||null,q:allQ(),m:0,streak:0,best:{q:0,d:null},sub:SUBS.map(()=>({q:0,n:0})),wd:[0,0,0,0,0,0,0],wdq:[0,0,0,0,0,0,0],wk:{}};
+  let run=0,prev=null;
+  ks.forEach(k=>{const d=D.days[k],qd=ents(d).reduce((a,e)=>a+(e.q||0),0);
+    S.m+=d.m||0;if(qd>S.best.q)S.best={q:qd,d:k};
+    ents(d).forEach(e=>{const o=S.sub[e.sub];if(!o)return;o.q+=e.q||0;if(e.t.some(v=>v)||e.q>0)o.n++});
+    const w=(pd(k).getDay()+6)%7;S.wd[w]+=d.m||0;S.wdq[w]+=qd;
+    const w0=wk0(k);S.wk[w0]=(S.wk[w0]||0)+qd;
+    run=prev&&add(prev,1)==k?run+1:1;prev=k;if(run>S.streak)S.streak=run});
+  const idx=S.sub.map((o,i)=>i).sort((a,b)=>(S.sub[b].q-S.sub[a].q)||(S.sub[b].n-S.sub[a].n));
+  S.fav=S.sub[idx[0]].q+S.sub[idx[0]].n>0?idx[0]:null;
+  const wv=S.m>0?S.wd:S.wdq;let bi=0;wv.forEach((v,i)=>{if(v>wv[bi])bi=i});S.bd=wv[bi]>0?bi:null;
+  const ta=D.tos.map(toAvg).filter(v=>v!==null);
+  S.ta=ta;S.to={n:D.tos.length,best:ta.length?Math.max(...ta):null,first:ta.length?ta[0]:null,last:ta.length?ta[ta.length-1]:null};
+  return S}
+function barSvg(L,V,col){const W=640,H=150,n=V.length,mx=Math.max(...V,1),bw=W/n;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">`+V.map((v,i)=>{const h=v/mx*(H-48),cx=i*bw+bw/2;
+    return `<rect x="${cx-bw*.32}" y="${H-24-h}" width="${bw*.64}" height="${v>0?Math.max(h,2):0}" rx="2" fill="${col}"/>${v>0?`<text x="${cx}" y="${H-28-h}" text-anchor="middle">${v}</text>`:""}<text x="${cx}" y="${H-8}" text-anchor="middle">${L[i]}</text>`}).join("")+`</svg>`}
+function lineSvg(V){if(V.length<2)return"";const W=640,H=140,mx=Math.max(...V),mn=Math.min(...V),r=Math.max(mx-mn,1);
+  const xy=V.map((v,i)=>[20+i*(W-40)/(V.length-1),H-20-(v-mn)/r*(H-40)]);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%"><polyline fill="none" stroke="#0a84ff" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(a=>a.join(",")).join(" ")}"/>${xy.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#0a84ff"/><text x="${a[0]}" y="${a[1]-9}" text-anchor="middle">${Math.round(V[i])}</text>`).join("")}</svg>`}
+function vReplay(){
+  const S=rpStats();
+  if(!S.days)return `<div class="card"><p class="mu">Replay muncul setelah kamu mulai mencatat belajar.</p></div>`;
+  const wkeys=[];for(let w=wk0(S.first),end=wk0(today());w<=end;w=add(w,7))wkeys.push(w);
+  const wl=wkeys.slice(-12),wlab=wl.map(w=>{const d=pd(w);return d.getDate()+"/"+(d.getMonth()+1)}),wv=wl.map(w=>S.wk[w]||0);
+  const so=S.sub.map((o,i)=>[i,o]).filter(a=>a[1].q>0||a[1].n>0).sort((a,b)=>(b[1].q-a[1].q)||(b[1].n-a[1].n)),mx=Math.max(...so.map(a=>a[1].q||a[1].n),1);
+  const hb=so.map(a=>{const v=a[1].q||a[1].n;return `<div class="hb"><span>${SUBS[a[0]][1]}</span><div><i style="width:${v/mx*100}%"></i></div><b>${a[1].q?a[1].q+" soal":a[1].n+"x"}</b></div>`}).join("");
+  const T=S.to,dl=T.n>1&&T.first!==null?Math.round(T.last-T.first):null;
+  const st=(b,l)=>`<div class="card stat"><b>${b}</b><span>${l}</span></div>`;
+  return `<div class="hero"><div style="font-size:13px;opacity:.85">Replay belajar · ${fmt(S.first)} – sekarang</div><div class="big">${S.q}</div><div>soal dikerjakan</div>
+  <div class="hs"><div><b>${jam(S.m)}</b><span>fokus pomodoro</span></div><div><b>${S.days}</b><span>hari belajar</span></div><div><b>${S.streak}</b><span>streak terpanjang</span></div></div></div>
+  <div class="grid">${st(Math.round(S.q/S.days),"soal per hari belajar")}${st(S.best.q,"rekor soal sehari")}${st(S.bd!==null?HARIF[S.bd]:"–","hari paling produktif")}${st(S.fav!==null?SUBS[S.fav][1]:"–","subtes favorit")}${st(T.n,"try out diikuti")}${st(T.best!==null?Math.round(T.best):"–",dl===null?"nilai TO terbaik":"nilai TO terbaik ("+(dl>=0?"+":"")+dl+" sejak TO pertama)")}</div>
+  <div class="card"><h2>Soal per minggu</h2>${barSvg(wlab,wv,"#0a84ff")}</div>
+  ${S.m>0?`<div class="card" style="margin-top:10px"><h2>Menit fokus per hari dalam seminggu</h2>${barSvg(HARI,S.wd,"#30d158")}</div>`:""}
+  ${so.length?`<div class="card" style="margin-top:10px"><h2>Subtes yang paling sering dipelajari</h2>${hb}</div>`:""}
+  ${S.ta.length>1?`<div class="card" style="margin-top:10px"><h2>Tren nilai TO</h2>${lineSvg(S.ta)}</div>`:""}
+  <div class="row" style="margin-top:12px"><button class="btn" id="shr">Bagikan</button><button class="btn g" id="dlp">Unduh PNG</button></div>`;
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawCard(){
+  const S=rpStats(),W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
+  const F='system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+  let g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0a0a12");g.addColorStop(.55,"#15122b");g.addColorStop(1,"#0a1a33");c.fillStyle=g;c.fillRect(0,0,W,H);
+  g=c.createRadialGradient(W*.8,160,0,W*.8,160,520);g.addColorStop(0,"rgba(94,92,230,.55)");g.addColorStop(1,"rgba(94,92,230,0)");c.fillStyle=g;c.fillRect(0,0,W,H);
+  const T=(t,x,y,sz,wt,col,al,mw)=>{let z=sz;c.font=wt+" "+z+"px "+F;while(mw&&c.measureText(t).width>mw&&z>14){z-=2;c.font=wt+" "+z+"px "+F}c.fillStyle=col;c.textAlign=al||"left";c.fillText(t,x,y)};
+  T("REPLAY BELAJAR UTBK",72,120,34,"700","#98989d");
+  T(S.first?fmt(S.first)+" – "+fmt(today()):"",72,170,30,"500","#98989d");
+  T(String(S.q),72,430,260,"800","#ffffff","left",936);
+  T("soal dikerjakan",72,495,48,"600","#0a84ff");
+  [[jam(S.m),"fokus pomodoro"],[String(S.days),"hari belajar"],[String(S.streak),"streak terpanjang"],[String(S.to.n),"try out diikuti"]].forEach((b,i)=>{
+    const x=72+(i%2)*468,y=580+Math.floor(i/2)*200;c.fillStyle="rgba(255,255,255,.07)";rr(c,x,y,444,170,10);c.fill();
+    T(b[0],x+32,y+90,68,"700","#ffffff","left",380);T(b[1],x+32,y+138,30,"500","#98989d")});
+  T("SUBTES FAVORIT",72,1040,26,"600","#98989d");T(S.fav!==null?SUBS[S.fav][0]:"–",72,1095,52,"700","#ffffff","left",936);
+  T("HARI PALING PRODUKTIF",72,1165,26,"600","#98989d");T(S.bd!==null?HARIF[S.bd]:"–",72,1220,52,"700","#ffffff","left",440);
+  if(S.to.best!==null){T("NILAI TO TERBAIK",560,1165,26,"600","#98989d");T(String(Math.round(S.to.best)),560,1220,52,"700","#30d158")}
+  T("Tracker UTBK",W-72,1300,28,"600","#636366","right");
+  return cv}
+async function sharePng(sh){
+  const blob=await new Promise(r=>drawCard().toBlob(r,"image/png"));if(!blob)return;
+  const f=new File([blob],"replay-utbk.png",{type:"image/png"});
+  try{if(sh&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Replay belajar UTBK"});return}}catch(e){if(e.name=="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="replay-utbk.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
 function vCal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
   let g=HARI.map(h=>`<div class="h">${h}</div>`).join("")+"<span></span>".repeat(off);
@@ -283,6 +352,8 @@ document.addEventListener("click",e=>{
   if(el=g("data-tab")){tab=el.dataset.tab;render()}
   else if(el=g("data-ck")){const [k,i]=el.dataset.ck.split(",").map(Number),en=ents(day(today()))[k];en.t[i]=en.t[i]?0:1;save()}
   else if(el=g("data-rmx")){const d=day(today()),k=+el.dataset.rmx,en=d.x[k-1];if(!(en.t.some(v=>v)||en.q)||confirm("Hapus subtes ini beserta catatannya?")){d.x.splice(k-1,1);save()}}
+  else if(e.target.closest("#shr")){sharePng(true)}
+  else if(e.target.closest("#dlp")){sharePng(false)}
   else if(e.target.closest("#addsub")){const d=day(today()),u=ents(d).map(x=>x.sub),n=[0,1,2,3,4,5,6].find(i=>!u.includes(i));(d.x=d.x||[]).push({sub:n===undefined?0:n,t:[0,0,0],q:0});save()}
   else if(el=g("data-d")){sel=el.dataset.d;render()}
   else if(el=g("data-mo")){cm=new Date(cm.getFullYear(),cm.getMonth()+ +el.dataset.mo,1);render()}
