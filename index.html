@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Tracker UTBK</title>
+<title>Gotzi UTBK Tracker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <style>
@@ -53,9 +53,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--bl)}
 .week .s i{background:var(--gr)}.week .m i{background:var(--rd);opacity:.7}.week .t i{outline:2px solid var(--bl)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{color:var(--mu);font-size:12px;padding:4px 0}
-.cal button{aspect-ratio:1;border:0;border-radius:var(--r);background:none;color:var(--tx);font:inherit;cursor:pointer;position:relative}
-.cal button.s{background:rgba(48,209,88,.18)}.cal button.n{outline:1px solid var(--bl)}.cal button.sel{background:var(--bl)}
-.cal button em{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2px;border-radius:var(--r2);background:var(--or)}
+.cal button{min-height:58px;padding:5px 1px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;border:0;border-radius:var(--r);background:none;color:var(--tx);font:inherit;cursor:pointer;position:relative}
+.cal button.n{box-shadow:inset 0 0 0 1px var(--mu)}.cal button.sel{outline:2px solid var(--bl)}.cal button b{font-weight:600}.cal button small{font-size:9px;line-height:1.15;opacity:.9}
+.lg{display:flex;align-items:center;gap:4px;justify-content:flex-end;margin-top:10px;font-size:11px;color:var(--mu)}.lg i{width:12px;height:12px;border-radius:2px;display:block}
+.cal button em{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:var(--r2);background:var(--or)}
 .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
 .li small{color:var(--mu);display:block}
 .x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:18px}
@@ -73,7 +74,7 @@ svg text{fill:var(--mu);font-size:10px}
 <body>
 <div class="w">
 <header>
-  <h1>Tracker UTBK</h1>
+  <h1>Gotzi UTBK Tracker</h1>
   <div class="row">
     <div class="pomo"><button class="m" id="pm"></button><span class="t" id="pt"></span><button class="ib" id="pp">▶</button><button class="ib" id="pr">↺</button></div>
     <button class="sync" id="sy"><i class="dot" id="sd"></i><span id="st">Belum tersinkron</span></button>
@@ -143,7 +144,7 @@ const PL={f:["Fokus",1500],b:["Istirahat",300]};
 function pDraw(){const s=Math.max(0,P.run?Math.ceil((P.end-Date.now())/1000):P.left);
   const t=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("#pt").textContent=t;$("#pm").textContent=PL[P.mode][0];$("#pp").textContent=P.run?"❚❚":"▶";$("#pp").className="ib"+(P.run?" on":"");
-  document.title=ALM?"⏰ Waktu habis!":P.run?t+" · Tracker UTBK":"Tracker UTBK";return s}
+  document.title=ALM?"⏰ Waktu habis!":P.run?t+" · Gotzi UTBK Tracker":"Gotzi UTBK Tracker";return s}
 function ctx(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume();return AC}
 function beep(){try{const a=ctx(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.4)}catch(e){}}
 async function notify(t,b){try{if(!("Notification" in window)||Notification.permission!="granted")return;
@@ -198,7 +199,7 @@ function render(qk){
   let cd="–",cl="Atur tanggal UTBK";
   if(D.exam){const n=Math.ceil((pd(D.exam)-pd(t))/864e5);cd=n>=0?n:0;cl=n>=0?"hari menuju UTBK":"UTBK sudah lewat"}
   const last=D.tos.length?toAvg(D.tos[D.tos.length-1]):null;
-  $("#ov").innerHTML=`<div class="grid g3"><div class="card stat"><b>${cd}</b><span>${cl}</span></div><div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div><div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div></div>
+  $("#ov").innerHTML=`<div class="grid g3"><div class="card stat"><b>${weekQ()}</b><span>soal dikerjakan 7 hari</span></div><div class="card stat"><b>${weekMins()}</b><span>menit fokus 7 hari</span></div><div class="card stat"><b>${cd}</b><span>${cl}</span></div></div>
   <div class="grid"><div class="card stat"><b>${streak()}</b><span>hari beruntun</span></div><div class="card stat"><b>${done}/${tot}</b><span>target hari ini</span></div><div class="card stat"><b>${allQ()}</b><span>total soal selama ini</span></div><div class="card stat"><b>${last===null?"–":Math.round(last)}</b><span>rata-rata TO terakhir</span></div></div>`;
   let al="";const m=missed();
   if(m>0)al+=`<div class="al w1"><span>Kamu belum belajar selama ${m} hari terakhir. Mulai lagi hari ini, cukup satu subtes.</span></div>`;
@@ -314,7 +315,7 @@ function drawCard(){
   T("SUBTES FAVORIT",72,1040,26,"600","#98989d");T(S.fav!==null?SUBS[S.fav][0]:"–",72,1095,52,"700","#ffffff","left",936);
   T("HARI PALING PRODUKTIF",72,1165,26,"600","#98989d");T(S.bd!==null?HARIF[S.bd]:"–",72,1220,52,"700","#ffffff","left",440);
   if(S.to.best!==null){T("NILAI TO TERBAIK",560,1165,26,"600","#98989d");T(String(Math.round(S.to.best)),560,1220,52,"700","#30d158")}
-  T("Tracker UTBK",W-72,1300,28,"600","#636366","right");
+  T("Gotzi UTBK Tracker",W-72,1300,28,"600","#636366","right");
   return cv}
 async function sharePng(sh){
   const blob=await new Promise(r=>drawCard().toBlob(r,"image/png"));if(!blob)return;
@@ -325,10 +326,14 @@ async function sharePng(sh){
 function vCal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),off=(first.getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();
   let g=HARI.map(h=>`<div class="h">${h}</div>`).join("")+"<span></span>".repeat(off);
+  const qd=k=>{const d=D.days[k];return d?ents(d).reduce((a,e)=>a+(e.q||0),0):0},mxq=Math.max(0,...Object.keys(D.days).map(qd));
   for(let i=1;i<=dim;i++){const s=ymd(new Date(y,mo,i)),hasR=D.rem.some(r=>r.date==s&&!r.done);
-    g+=`<button data-d="${s}" class="${studied(s)?"s ":""}${s==today()?"n ":""}${s==sel?"sel":""}">${i}${hasR?"<em></em>":""}</button>`}
+    const st=studied(s),a=st?(mxq>0?.14+.86*qd(s)/mxq:.3):0;
+    const ln=st?ents(D.days[s]).filter(e=>(e.q||0)>0||e.t.some(v=>v)).map(e=>SUBS[e.sub][1]+((e.q||0)>0?" "+e.q:"")):[];
+    const sm=ln.slice(0,3).join("<br>")+(ln.length>3?"<br>+"+(ln.length-3):"");
+    g+=`<button data-d="${s}" class="${s==today()?"n ":""}${s==sel?"sel":""}" style="${st?"background:rgba(48,209,88,"+a.toFixed(2)+");":""}${a>.55?"color:#000":""}"><b>${i}</b>${sm?`<small>${sm}</small>`:""}${hasR?"<em></em>":""}</button>`}
   const up=D.rem.filter(r=>!r.done).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="x" data-mo="-1">‹</button><h2 style="margin:0">${first.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</h2><button class="x" data-mo="1">›</button></div><div class="cal">${g}</div></div>
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="x" data-mo="-1">‹</button><h2 style="margin:0">${first.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}</h2><button class="x" data-mo="1">›</button></div><div class="cal">${g}</div><div class="lg">Sedikit ${[.14,.35,.55,.78,1].map(v=>`<i style="background:rgba(48,209,88,${v})"></i>`).join("")} Banyak${mxq>0?" · rekor "+mxq+" soal/hari":""}</div></div>
   <div class="card" style="margin-top:10px"><h2>Pengingat</h2>
   <form class="row" id="rf"><input type="date" id="rd" value="${sel}" required><input type="time" id="rt"><input id="rx" placeholder="Misalnya: Try out PU jam 9" required style="flex:1;min-width:160px"><button class="btn">Tambah</button></form>
   ${up.length?up.map(r=>`<div class="li"><div>${esc(r.text)}<small>${fmt(r.date)}${r.time?" · "+r.time:""}</small></div><div><button class="x" data-rd="${r.id}" title="Selesai">✓</button><button class="x" data-rx="${r.id}" title="Hapus">×</button></div></div>`).join(""):`<p class="mu" style="margin-top:12px">Belum ada pengingat. Pilih tanggal lalu tambahkan.</p>`}</div>`;
